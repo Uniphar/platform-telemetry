@@ -46,9 +46,9 @@ public class TelemetryProcessorTests
         var exported = new List<Dictionary<string, object?>>();
         var appBuilder = CreateAppBuilder();
         appBuilder.RegisterOpenTelemetry(sourceName)
-            .WithProcessor(new CallbackProcessor(activity => activity.SetTag("chat.input", null)))
+            .WithProcessor(new CallbackProcessor(activity => activity.SetTag("test.remove", null)))
             .WithProcessor(new CallbackProcessor(activity =>
-                activity.SetTag("chat.input.removed", activity.GetTagItem("chat.input") is null)))
+                activity.SetTag("test.removed", activity.GetTagItem("test.remove") is null)))
             .Build();
         appBuilder.Services.AddOpenTelemetry().WithTracing(tracing =>
             tracing.AddProcessor(new SimpleActivityExportProcessor(new TagExporter(exported))));
@@ -56,17 +56,17 @@ public class TelemetryProcessorTests
         _ = host.Services.GetRequiredService<TracerProvider>();
         using var source = new ActivitySource(sourceName);
 
-        using (var activity = source.StartActivity("chat"))
+        using (var activity = source.StartActivity("test-operation"))
         {
             activity.Should().NotBeNull();
-            activity.SetTag("chat.input", "sensitive input");
-            activity.SetTag("keep", "value");
+            activity.SetTag("test.remove", "value-to-remove");
+            activity.SetTag("test.keep", "value-to-keep");
         }
 
         var span = exported.Should().ContainSingle().Subject;
-        span.Should().NotContainKey("chat.input");
-        span["chat.input.removed"].Should().Be(true);
-        span["keep"].Should().Be("value");
+        span.Should().NotContainKey("test.remove");
+        span["test.removed"].Should().Be(true);
+        span["test.keep"].Should().Be("value-to-keep");
     }
 
     private static HostApplicationBuilder CreateAppBuilder()

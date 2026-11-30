@@ -140,15 +140,30 @@ builder.RegisterOpenTelemetry("my-application")
 
 ### Custom Trace Processors
 
-Pass your `BaseProcessor<Activity>` implementation before calling `Build()`:
+Pass your `BaseProcessor<Activity>` implementation before calling `Build()`. For example, remove selected attributes before export:
 
 ```csharp
+using System.Diagnostics;
+using OpenTelemetry;
+using Uniphar.Platform.Telemetry;
+
 builder.RegisterOpenTelemetry("my-application")
-    .WithProcessor(new DropChatAttributes("my-application", "gen_ai.input.messages", "gen_ai.output.messages"))
+    .WithProcessor(new RemoveAttributesProcessor("my-application", "custom.attribute"))
     .Build();
+
+sealed class RemoveAttributesProcessor(string sourceName, params string[] keys) : BaseProcessor<Activity>
+{
+    public override void OnEnd(Activity activity)
+    {
+        if (activity.Source.Name != sourceName) return;
+
+        foreach (var key in keys)
+            activity.SetTag(key, null);
+    }
+}
 ```
 
-Processors apply to subscribed activity sources; this does not subscribe to additional sources.
+Call `WithProcessor(...)` multiple times to run processors in registration order. Processors apply to subscribed activity sources; this does not subscribe to additional sources.
 
 ### Configurable HTTP Dependency Error Filtering
 
