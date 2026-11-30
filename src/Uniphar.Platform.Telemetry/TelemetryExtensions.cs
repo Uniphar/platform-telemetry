@@ -48,6 +48,23 @@ public static class TelemetryExtensions
     extension(TelemetryBuilder telemetryBuilder)
     {
         /// <summary>
+        ///     Adds a trace processor. Call multiple times to add processors in registration order, before Build().
+        ///     The OpenTelemetry provider owns and disposes the processor.
+        /// </summary>
+        /// <param name="processor">The processor to add.</param>
+        /// <exception cref="ArgumentNullException">when the processor is null</exception>
+        /// <exception cref="InvalidOperationException">when Build() has already been called</exception>
+        public TelemetryBuilder WithProcessor(BaseProcessor<Activity> processor)
+        {
+            ArgumentNullException.ThrowIfNull(processor);
+            if (telemetryBuilder.IsBuilt)
+                throw new InvalidOperationException("WithProcessor must be called before Build().");
+
+            telemetryBuilder.Processors.Add(processor);
+            return telemetryBuilder;
+        }
+
+        /// <summary>
         ///     Enables diagnostic logging of custom events to stderr (container logs).
         ///     Use to cross-check whether TrackEvent was called when events are missing in AppInsights.
         /// </summary>

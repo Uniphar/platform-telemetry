@@ -108,6 +108,7 @@ The `RegisterOpenTelemetry` method returns a `TelemetryBuilder` that allows you 
 - **`.WithDiagnosticLogging(bool)`**: Write a `[TrackEvent]` line to stderr for every custom event, to confirm events are emitted
 - **`.WithFilterExclusion(IEnumerable<string>)`**: Configure paths to exclude from successful request telemetry (defaults to `/health`)
 - **`.WithDependencyFilter(...)`**: Configure HTTP dependency error filtering
+- **`.WithProcessor(BaseProcessor<Activity>)`**: Add a custom trace processor. Call multiple times to add processors in registration order; the OpenTelemetry provider owns and disposes them
 - **`.WithAppInsightsConnectionString(string)`**: Supply the Application Insights connection string directly, bypassing the default `APPLICATIONINSIGHTS_CONNECTION_STRING` config/environment variable lookup
 - **`.Build()`**: Finalize and apply the telemetry configuration. It must be called last and only once; calling it twice throws, and host startup fails if it was never called
 
@@ -136,6 +137,33 @@ builder.RegisterOpenTelemetry("my-application")
     .WithAppInsightsConnectionString("InstrumentationKey=...;IngestionEndpoint=...")
     .Build();
 ```
+
+### Custom Trace Processors
+
+Pass your `BaseProcessor<Activity>` implementation before calling `Build()`. For example, remove selected attributes before export:
+
+```csharp
+using System.Diagnostics;
+using OpenTelemetry;
+using Uniphar.Platform.Telemetry;
+
+builder.RegisterOpenTelemetry("my-application")
+    .WithProcessor(new RemoveAttributesProcessor("my-application", "custom.attribute"))
+    .Build();
+
+sealed class RemoveAttributesProcessor(string sourceName, params string[] keys) : BaseProcessor<Activity>
+{
+    public override void OnEnd(Activity activity)
+    {
+        if (activity.Source.Name != sourceName) return;
+
+        foreach (var key in keys)
+            activity.SetTag(key, null);
+    }
+}
+```
+
+Call `WithProcessor(...)` multiple times to run processors in registration order. Processors apply to subscribed activity sources; this does not subscribe to additional sources.
 
 ### Configurable HTTP Dependency Error Filtering
 
