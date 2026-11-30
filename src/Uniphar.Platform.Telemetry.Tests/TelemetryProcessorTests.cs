@@ -40,6 +40,7 @@ public class TelemetryProcessorTests
     }
 
     [TestMethod]
+    [DoNotParallelize]
     public void Build_RunsProcessorsInRegistrationOrder_BeforeExport()
     {
         var sourceName = $"processor-tests-{Guid.NewGuid()}";
