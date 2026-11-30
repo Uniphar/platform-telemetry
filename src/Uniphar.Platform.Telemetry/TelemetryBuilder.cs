@@ -32,6 +32,7 @@ public sealed class TelemetryBuilder
     internal bool EnableDiagnosticLogging { get; set; }
     internal bool ExceptionFiltersConfigured { get; set; }
     internal bool IsBuilt { get; private set; }
+    internal List<BaseProcessor<Activity>> Processors { get; } = [];
     internal IEnumerable<ExceptionHandlingRule> ExceptionHandlingRules { get; set; }
     internal IEnumerable<string> PathsToFilterOutStartingWith { get; set; }
     internal DependencyFilterConfiguration? DependencyFilterConfiguration { get; set; }
@@ -174,6 +175,8 @@ public sealed class TelemetryBuilder
                 tracerProviderBuilder.AddSource("Azure.*");
 
                 if (DependencyFilterConfiguration is not null) tracerProviderBuilder.AddProcessor(new DependencyTelemetryFilter(DependencyFilterConfiguration));
+
+                foreach (var processor in Processors) tracerProviderBuilder.AddProcessor(processor);
             })
             .WithLogging(loggerProviderBuilder =>
             {
